@@ -25,7 +25,7 @@ export default function Sidebar() {
     setOpenMenus((prev) => ({ ...prev, [menuKey]: !prev[menuKey] }));
   };
 
-  // Estructura de menús agrupados
+  // Estructura de menús agrupados (LIMPIA, SIN DUPLICADOS)
   const menuGroups = [
     {
       id: 'principal',
