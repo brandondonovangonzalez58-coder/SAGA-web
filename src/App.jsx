@@ -1,3 +1,4 @@
+//configuracion de rutas
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard'; // El portero
