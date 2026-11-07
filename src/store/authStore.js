@@ -1,5 +1,4 @@
-//validaciones de sesion 
-// 
+//validaciones de sesion y autenticacion en saga
 import { create } from 'zustand';
 
 export const useAuthStore = create((set) => ({
