@@ -1,3 +1,5 @@
+//pagina del administrador 
+
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import Layout from '../components/Layout';

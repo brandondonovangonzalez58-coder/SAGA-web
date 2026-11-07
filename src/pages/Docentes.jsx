@@ -1,3 +1,4 @@
+//modulo para docentes
 import { useState, useEffect } from 'react';
 import Layout from '../components/Layout';
 import DataTable from '../components/DataTable';
