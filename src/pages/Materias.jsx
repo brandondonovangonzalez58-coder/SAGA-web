@@ -13,7 +13,13 @@ export default function Materias() {
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
-  const [formData, setFormData] = useState({ nombre: '', clave: '', activa: true });
+  
+  // Estado del formulario
+  const [formData, setFormData] = useState({ 
+    nombre: '', 
+    clave: '', 
+    activa: true 
+  });
 
   const fetchMaterias = async (terminoBusqueda = '') => {
     setLoading(true);
@@ -36,10 +42,18 @@ export default function Materias() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const data = { nombre: formData.nombre, clave: formData.clave, activa: formData.activa };
+      // Si la clave está vacía, enviamos null para evitar conflictos de "clave única"
+      const data = { 
+        nombre: formData.nombre, 
+        clave: formData.clave.trim() === '' ? null : formData.clave, 
+        activa: formData.activa 
+      };
       
-      if (editingId) await api.put(`/materias/${editingId}`, data);
-      else await api.post('/materias/', data);
+      if (editingId) {
+        await api.put(`/materias/${editingId}`, data);
+      } else {
+        await api.post('/materias/', data);
+      }
       
       setIsModalOpen(false);
       setFormData({ nombre: '', clave: '', activa: true });
@@ -48,7 +62,7 @@ export default function Materias() {
       
       showSuccess(editingId ? 'Materia actualizada' : 'Materia creada correctamente');
     } catch (error) {
-      showError("Error al guardar", error.response?.data?.detail || "La clave de la materia ya existe.");
+      showError("Error al guardar", error.response?.data?.detail || "Revisa los datos ingresados.");
     }
   };
 
@@ -75,6 +89,12 @@ export default function Materias() {
     setIsModalOpen(true);
   };
 
+  const resetForm = () => {
+    setFormData({ nombre: '', clave: '', activa: true });
+    setEditingId(null);
+  };
+
+  // COLUMNAS DE LA TABLA
   const columns = [
     { header: 'ID', accessor: 'id_materia' },
     { header: 'Nombre de la Materia', accessor: 'nombre' },
@@ -83,7 +103,11 @@ export default function Materias() {
       header: 'Estado', 
       accessor: 'activa',
       render: (row) => (
-        <span className={`px-3 py-1 rounded-full text-xs font-medium border ${row.activa ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-red-500/10 text-red-400 border-red-500/20'}`}>
+        <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
+          row.activa 
+            ? 'bg-green-500/10 text-green-400 border-green-500/20' 
+            : 'bg-red-500/10 text-red-400 border-red-500/20'
+        }`}>
           {row.activa ? 'Activa' : 'Inactiva'}
         </span>
       )
@@ -130,7 +154,7 @@ export default function Materias() {
 
           <motion.button 
             whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-            onClick={() => { setEditingId(null); setFormData({ nombre: '', clave: '', activa: true }); setIsModalOpen(true); }} 
+            onClick={() => { resetForm(); setIsModalOpen(true); }} 
             className="flex items-center gap-2 bg-[#3b82f6] hover:bg-[#2563eb] text-white px-6 py-2.5 rounded-xl shadow-[0_0_20px_rgba(59,130,246,0.4)] font-medium"
           >
             <motion.div whileHover={{ rotate: 180, transition: { duration: 0.3 } }}>
@@ -171,14 +195,27 @@ export default function Materias() {
                   <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2">
                     <BookOpen size={14} className="text-[#3b82f6]" /> Nombre de la Materia
                   </label>
-                  <input type="text" required value={formData.nombre} onChange={(e) => setFormData({...formData, nombre: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none focus:border-white/30 shadow-inner" placeholder="Ej. Matemáticas Discretas" />
+                  <input 
+                    type="text" 
+                    required 
+                    value={formData.nombre} 
+                    onChange={(e) => setFormData({...formData, nombre: e.target.value})} 
+                    className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none focus:border-white/30 shadow-inner" 
+                    placeholder="Ej. Matemáticas Discretas" 
+                  />
                 </div>
                 
                 <div>
                   <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2">
-                    <Hash size={14} className="text-[#3b82f6]" /> Clave (Única)
+                    <Hash size={14} className="text-[#3b82f6]" /> Clave (Opcional)
                   </label>
-                  <input type="text" required value={formData.clave} onChange={(e) => setFormData({...formData, clave: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none focus:border-white/30 shadow-inner" placeholder="Ej. MAT-101" />
+                  <input 
+                    type="text" 
+                    value={formData.clave} 
+                    onChange={(e) => setFormData({...formData, clave: e.target.value})} 
+                    className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none focus:border-white/30 shadow-inner" 
+                    placeholder="Ej. MAT-101" 
+                  />
                 </div>
 
                 <div className="flex items-center gap-3 bg-white/[0.03] p-3 rounded-xl border border-white/[0.1]">

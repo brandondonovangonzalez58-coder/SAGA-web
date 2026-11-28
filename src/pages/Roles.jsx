@@ -13,13 +13,13 @@ export default function Roles() {
   
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  
+  // Estado del formulario
   const [formData, setFormData] = useState({ nombre: '' });
 
   const fetchRoles = async (terminoBusqueda = '') => {
     setLoading(true);
     try {
-      // Nota: Si tu backend aún no tiene búsqueda para roles, esto igual funcionará
-      // ya que enviará el parámetro pero el backend lo ignorará si no está configurado.
       const url = terminoBusqueda ? `/roles/?buscar=${terminoBusqueda}` : '/roles/';
       const res = await api.get(url);
       setRoles(res.data);
@@ -38,8 +38,11 @@ export default function Roles() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      if (editingId) await api.put(`/roles/${editingId}`, formData);
-      else await api.post('/roles/', formData);
+      if (editingId) {
+        await api.put(`/roles/${editingId}`, formData);
+      } else {
+        await api.post('/roles/', formData);
+      }
       
       setIsModalOpen(false);
       setFormData({ nombre: '' });
@@ -48,7 +51,7 @@ export default function Roles() {
       
       showSuccess(editingId ? 'Rol actualizado' : 'Rol creado correctamente');
     } catch (error) {
-      showError("Error al guardar", error.response?.data?.detail || "El nombre del rol ya existe.");
+      showError("Error al guardar", error.response?.data?.detail || "El nombre del rol ya existe o es inválido.");
     }
   };
 
@@ -71,6 +74,12 @@ export default function Roles() {
     setIsModalOpen(true);
   };
 
+  const resetForm = () => {
+    setFormData({ nombre: '' });
+    setEditingId(null);
+  };
+
+  // COLUMNAS DE LA TABLA
   const columns = [
     { header: 'ID', accessor: 'id_rol' },
     { header: 'Nombre del Rol', accessor: 'nombre' },
@@ -116,7 +125,7 @@ export default function Roles() {
 
           <motion.button 
             whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-            onClick={() => { setEditingId(null); setFormData({ nombre: '' }); setIsModalOpen(true); }} 
+            onClick={() => { resetForm(); setIsModalOpen(true); }} 
             className="flex items-center gap-2 bg-[#3b82f6] hover:bg-[#2563eb] text-white px-6 py-2.5 rounded-xl shadow-[0_0_20px_rgba(59,130,246,0.4)] font-medium"
           >
             <motion.div whileHover={{ rotate: 180, transition: { duration: 0.3 } }}>
@@ -163,7 +172,7 @@ export default function Roles() {
                     value={formData.nombre} 
                     onChange={(e) => setFormData({...formData, nombre: e.target.value})} 
                     className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none focus:border-white/30 shadow-inner" 
-                    placeholder="Ej. Administrador, Docente..." 
+                    placeholder="Ej. Administrador, Docente, Alumno" 
                   />
                 </div>
                 

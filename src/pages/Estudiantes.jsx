@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import Layout from '../components/Layout';
 import DataTable from '../components/DataTable';
 import api from '../api/axios';
-import { Plus, X, Edit2, Trash2, Search, User, Users, Calendar, Mail, Hash } from 'lucide-react';
+import { Plus, X, Edit2, Trash2, Search, User, Mail, Hash, Lock, Users, Calendar } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { confirmDelete, showSuccess, showError } from '../utils/alerts';
 
@@ -14,14 +14,15 @@ export default function Estudiantes() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   
+  // FORMULARIO ÚNICO (Sin ID de usuario, el backend lo crea)
   const [formData, setFormData] = useState({ 
-    id_usuario: '', 
-    id_grupo: '', 
-    fecha_ingreso: '',
     nombre: '',
     apellidos: '',
     correo: '',
-    matricula: ''
+    password: '',
+    matricula: '',
+    id_grupo: '',
+    fecha_ingreso: ''
   });
 
   const fetchEstudiantes = async (terminoBusqueda = '') => {
@@ -45,39 +46,52 @@ export default function Estudiantes() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      const dataEstudiante = {
-        id_usuario: parseInt(formData.id_usuario),
+      // Preparamos el payload exacto que espera el Backend
+      const payload = {
+        nombre: formData.nombre,
+        apellidos: formData.apellidos,
+        correo: formData.correo,
+        password: formData.password || "123456", // Contraseña por defecto si no escriben
+        matricula: formData.matricula || null,
         id_grupo: parseInt(formData.id_grupo),
-        fecha_ingreso: formData.fecha_ingreso
+        fecha_ingreso: formData.fecha_ingreso ? formData.fecha_ingreso : null,
+        id_rol: 3 // Rol de Estudiante
       };
-      
+
       if (editingId) {
-        await api.put(`/estudiantes/${editingId}`, dataEstudiante);
-        
-        await api.put(`/usuarios/${formData.id_usuario}`, {
-          nombre: formData.nombre,
-          apellidos: formData.apellidos,
-          correo: formData.correo,
-          matricula: formData.matricula || null
+        // Si estamos editando, actualizamos estudiante y usuario
+        await api.put(`/estudiantes/${editingId}`, {
+          id_grupo: payload.id_grupo,
+          fecha_ingreso: payload.fecha_ingreso
         });
+        
+        // Obtenemos el id_usuario del estudiante actual
+        const estudianteActual = estudiantes.find(e => e.id_estudiante === editingId);
+        if (estudianteActual) {
+          await api.put(`/usuarios/${estudianteActual.id_usuario}`, {
+            nombre: payload.nombre,
+            apellidos: payload.apellidos,
+            correo: payload.correo,
+            matricula: payload.matricula
+          });
+        }
       } else {
-        await api.post('/estudiantes/', dataEstudiante);
+        // CREAR: Enviamos todo al Backend
+        await api.post('/estudiantes/', payload);
       }
       
       setIsModalOpen(false);
       resetForm();
       fetchEstudiantes(buscar);
-      
       showSuccess(editingId ? 'Estudiante actualizado' : 'Estudiante inscrito correctamente');
       
     } catch (error) {
-      showError("Error al guardar", error.response?.data?.detail || "Revisa que los IDs existan.");
+      showError("Error al guardar", error.response?.data?.detail || "Revisa que los datos sean válidos.");
     }
   };
 
   const handleDelete = async (id) => {
     const isConfirmed = await confirmDelete();
-    
     if (isConfirmed) {
       try {
         await api.delete(`/estudiantes/${id}`);
@@ -91,13 +105,13 @@ export default function Estudiantes() {
 
   const handleEdit = (estudiante) => {
     setFormData({
-      id_usuario: estudiante.id_usuario,
-      id_grupo: estudiante.id_grupo,
-      fecha_ingreso: estudiante.fecha_ingreso,
-      nombre: estudiante.usuario?.nombre || '',
-      apellidos: estudiante.usuario?.apellidos || '',
-      correo: estudiante.usuario?.correo || '',
-      matricula: estudiante.usuario?.matricula || ''
+      nombre: estudiante.nombre || '',
+      apellidos: estudiante.apellidos || '',
+      correo: estudiante.correo || '',
+      password: '', // No se muestra por seguridad
+      matricula: estudiante.matricula || '',
+      id_grupo: estudiante.id_grupo || '',
+      fecha_ingreso: estudiante.fecha_ingreso || ''
     });
     setEditingId(estudiante.id_estudiante);
     setIsModalOpen(true);
@@ -105,53 +119,31 @@ export default function Estudiantes() {
 
   const resetForm = () => {
     setFormData({ 
-      id_usuario: '', 
-      id_grupo: '', 
-      fecha_ingreso: '',
-      nombre: '',
-      apellidos: '',
-      correo: '',
-      matricula: ''
+      nombre: '', apellidos: '', correo: '', password: '', matricula: '', id_grupo: '', fecha_ingreso: '' 
     });
     setEditingId(null);
   };
 
+  // COLUMNAS DE LA TABLA
   const columns = [
     { 
       header: 'Alumno', 
-      accessor: 'usuario', 
       render: (row) => (
         <div className="flex items-center gap-3">
           <div className="w-8 h-8 bg-blue-500/10 rounded-full flex items-center justify-center text-blue-400 font-semibold text-xs">
-            {row.usuario?.nombre?.charAt(0)}{row.usuario?.apellidos?.charAt(0)}
+            {row.nombre?.charAt(0)}{row.apellidos?.charAt(0)}
           </div>
-          <span className="font-medium text-white">
-            {row.usuario ? `${row.usuario.nombre} ${row.usuario.apellidos}` : 'Sin nombre'}
-          </span>
+          <span className="font-medium text-white">{row.nombre} {row.apellidos}</span>
         </div>
       )
     },
-    { 
-      header: 'Matrícula', 
-      render: (row) => row.usuario?.matricula || 'N/A' 
-    },
-    { 
-      header: 'Correo', 
-      render: (row) => row.usuario?.correo || 'N/A' 
-    },
-    // 🚨 AQUÍ ESTÁ EL CAMBIO: Ahora muestra el nombre del grupo
-    { 
-      header: 'Grupo', 
-      accessor: 'grupo', 
-      render: (row) => (
+    { header: 'Matrícula', render: (row) => row.matricula || 'N/A' },
+    { header: 'Correo', render: (row) => row.correo || 'N/A' },
+    { header: 'Grupo', render: (row) => (
         <span className="px-3 py-1 bg-blue-500/10 text-blue-400 rounded-lg text-sm font-medium border border-blue-500/20">
-          {row.grupo ? row.grupo.nombre : 'Sin grupo'}
+          {row.nombre_grupo || 'Sin grupo'}
         </span>
-      )
-    },
-    { 
-      header: 'Fecha Ingreso', 
-      accessor: 'fecha_ingreso' 
+      ) 
     },
     { 
       header: 'Acciones', 
@@ -191,7 +183,10 @@ export default function Estudiantes() {
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-[#737373]" size={18} />
             <input 
-              type="text" placeholder="Buscar por nombre o matrícula..." value={buscar} onChange={(e) => setBuscar(e.target.value)}
+              type="text" 
+              placeholder="Buscar por nombre o matrícula..." 
+              value={buscar} 
+              onChange={(e) => setBuscar(e.target.value)}
               className="bg-white/[0.03] border border-white/[0.1] rounded-xl py-2.5 pl-10 pr-4 text-white placeholder-[#737373] text-sm focus:outline-none focus:border-white/30 shadow-inner w-64"
             />
           </div>
@@ -240,43 +235,45 @@ export default function Estudiantes() {
               </div>
               
               <form onSubmit={handleSubmit} className="space-y-4">
-                {editingId && (
-                  <>
-                    <div className="flex gap-4">
-                      <div className="flex-1">
-                        <label className="block text-[13px] font-medium text-[#d4d4d4] mb-2">Nombre(s)</label>
-                        <input type="text" required value={formData.nombre} onChange={(e) => setFormData({...formData, nombre: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
-                      </div>
-                      <div className="flex-1">
-                        <label className="block text-[13px] font-medium text-[#d4d4d4] mb-2">Apellidos</label>
-                        <input type="text" required value={formData.apellidos} onChange={(e) => setFormData({...formData, apellidos: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
-                      </div>
-                    </div>
-                    <div>
-                      <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2"><Mail size={14}/> Correo</label>
-                      <input type="email" required value={formData.correo} onChange={(e) => setFormData({...formData, correo: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
-                    </div>
-                    <div>
-                      <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2"><Hash size={14}/> Matrícula</label>
-                      <input type="text" value={formData.matricula} onChange={(e) => setFormData({...formData, matricula: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
-                    </div>
-                  </>
-                )}
-
+                {/* Campos de Datos Personales */}
                 <div className="flex gap-4">
                   <div className="flex-1">
-                    <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2"><Users size={14}/> ID Usuario</label>
-                    <input type="number" required value={formData.id_usuario} onChange={(e) => setFormData({...formData, id_usuario: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" disabled={editingId !== null} />
+                    <label className="block text-[13px] font-medium text-[#d4d4d4] mb-2">Nombre(s)</label>
+                    <input type="text" required value={formData.nombre} onChange={(e) => setFormData({...formData, nombre: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
                   </div>
+                  <div className="flex-1">
+                    <label className="block text-[13px] font-medium text-[#d4d4d4] mb-2">Apellidos</label>
+                    <input type="text" required value={formData.apellidos} onChange={(e) => setFormData({...formData, apellidos: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2"><Mail size={14}/> Correo</label>
+                  <input type="email" required value={formData.correo} onChange={(e) => setFormData({...formData, correo: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
+                </div>
+
+                {!editingId && (
+                  <div>
+                    <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2"><Lock size={14}/> Contraseña</label>
+                    <input type="password" required value={formData.password} onChange={(e) => setFormData({...formData, password: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" placeholder="Mínimo 6 caracteres" />
+                  </div>
+                )}
+
+                <div>
+                  <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2"><Hash size={14}/> Matrícula</label>
+                  <input type="text" value={formData.matricula} onChange={(e) => setFormData({...formData, matricula: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
+                </div>
+
+                {/* Datos del Estudiante */}
+                <div className="flex gap-4">
                   <div className="flex-1">
                     <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2"><Users size={14}/> ID Grupo</label>
                     <input type="number" required value={formData.id_grupo} onChange={(e) => setFormData({...formData, id_grupo: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
                   </div>
-                </div>
-                
-                <div>
-                  <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2"><Calendar size={14}/> Fecha de Ingreso</label>
-                  <input type="date" required value={formData.fecha_ingreso} onChange={(e) => setFormData({...formData, fecha_ingreso: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
+                  <div className="flex-1">
+                    <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2"><Calendar size={14}/> Fecha de Ingreso</label>
+                    <input type="date" value={formData.fecha_ingreso} onChange={(e) => setFormData({...formData, fecha_ingreso: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
+                  </div>
                 </div>
                 
                 <motion.button 

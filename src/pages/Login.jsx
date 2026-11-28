@@ -1,11 +1,63 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Mail, Eye, EyeOff, ArrowRight, GraduationCap } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Mail, Eye, EyeOff, ArrowRight, GraduationCap, Shield, User } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import api from '../api/axios';
 import { useAuthStore } from '../store/authStore';
-import LoadingScreen from '../components/LoadingScreen'; // Importamos la pantalla de carga
 
+// ==========================================
+// COMPONENTE DE PANTALLA DE CARGA ANIMADA
+// ==========================================
+const PantallaCarga = ({ rol, nombre }) => {
+  // Configuración visual según el rol
+  const config = {
+    'Administrador': { color: '#10B981', icon: Shield },
+    'Docente': { color: '#8B5CF6', icon: GraduationCap },
+    'Alumno': { color: '#3B82F6', icon: User },
+  }[rol] || { color: '#3B82F6', icon: User };
+
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#020202] overflow-hidden relative">
+      {/* Resplandor de fondo */}
+      <div 
+        className="absolute w-[300px] h-[300px] rounded-full opacity-20 blur-[100px]" 
+        style={{ backgroundColor: config.color }} 
+      />
+      
+      <motion.div
+        initial={{ scale: 0.8, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 0.5 }}
+        className="flex flex-col items-center z-10"
+      >
+        {/* Icono animado */}
+        <motion.div 
+          animate={{ y: [0, -15, 0] }} 
+          transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
+        >
+          <config.icon size={80} color={config.color} style={{ marginBottom: '20px', filter: `drop-shadow(0 0 20px ${config.color})` }} />
+        </motion.div>
+        
+        {/* Spinner */}
+        <div className="flex items-center gap-3 mb-6">
+          <div className="w-6 h-6 border-4 border-t-transparent rounded-full animate-spin" style={{ borderColor: config.color, borderTopColor: 'transparent' }}></div>
+          <span className="text-white font-bold text-xl">Validando...</span>
+        </div>
+
+        <h2 className="text-3xl font-bold text-white mb-2">¡Hola, {nombre}!</h2>
+        <p className="text-[#a3a3a3]">
+          {rol === 'Docente' ? 'Preparando tu panel de reportes...' : 
+           rol === 'Administrador' ? 'Accediendo al control total...' : 
+           'Cargando tus asistencias...'}
+        </p>
+      </motion.div>
+    </div>
+  );
+};
+
+// ==========================================
+// COMPONENTE PRINCIPAL DE LOGIN
+// ==========================================
 export default function Login() {
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
@@ -14,13 +66,12 @@ export default function Login() {
   const [error, setError] = useState('');
   const [cargando, setCargando] = useState(false);
 
-  // Estados para el input con brillo
   const [focusCorreo, setFocusCorreo] = useState(false);
   const [focusPassword, setFocusPassword] = useState(false);
 
-  // Estados para la pantalla de carga
+  // Estados para controlar la pantalla de carga
   const [isAuthenticating, setIsAuthenticating] = useState(false);
-  const [rolLoading, setRolLoading] = useState('Administrador');
+  const [datosCarga, setDatosCarga] = useState({ rol: '', nombre: '' });
 
   const navigate = useNavigate();
   const login = useAuthStore((s) => s.login);
@@ -33,19 +84,38 @@ export default function Login() {
     try {
       const res = await api.post('/auth/login', { correo, password });
       
-      // 1. Guardamos el usuario y token en Zustand
-      login(res.data.usuario, res.data.access_token);
+      const usuario = res.data.usuario;
       
-      // 2. Obtenemos el rol para pintar la pantalla de carga correcta
-      setRolLoading(res.data.usuario.rol);
+      // 1. Guardamos la sesión en Zustand
+      login(usuario, res.data.access_token);
       
-      // 3. Activamos la pantalla de carga
+      // 2. Definimos el rol (Ajusta esto según lo que devuelva tu backend)
+      // Si tu backend devuelve id_rol (1=Admin, 2=Docente, 3=Alumno) o el nombre "Docente"
+      const rolNombre = usuario.rol || (usuario.id_rol === 2 ? 'Docente' : usuario.id_rol === 1 ? 'Administrador' : 'Alumno');
+      
+      // 3. Preparamos los datos de la pantalla de carga
+      setDatosCarga({ 
+        rol: rolNombre, 
+        nombre: usuario.nombre || 'Usuario' 
+      });
+      
+      // 4. Mostramos la pantalla de carga animada
       setIsAuthenticating(true);
 
-      // 4. Esperamos 5 segundos y mandamos al Dashboard
+      // 5. Redirigimos después de 3 segundos a su panel correspondiente
       setTimeout(() => {
-        navigate('/dashboard');
-      }, 5000);
+        // LÓGICA DE REDIRECCIÓN:
+        // Ajusta las rutas ('/dashboard', '/reportes', '/alumno-home') según tu React Router
+        if (rolNombre === 'Administrador' || usuario.id_rol === 1) {
+          navigate('/dashboard'); // Ruta del Admin
+        } else if (rolNombre === 'Docente' || usuario.id_rol === 2) {
+          navigate('/dashboard'); // Ruta del Docente (donde están los reportes)
+        } else if (rolNombre === 'Alumno' || usuario.id_rol === 3) {
+          navigate('/dashboard'); // Ruta del Alumno
+        } else {
+          navigate('/dashboard'); // Por defecto
+        }
+      }, 3000); // 3 segundos de carga
 
     } catch (err) {
       setError(err.response?.data?.detail || 'Correo o contraseña incorrectos');
@@ -55,7 +125,7 @@ export default function Login() {
 
   // SI ESTÁ EN MODO DE AUTENTICACIÓN, MOSTRAMOS LA PANTALLA DE CARGA
   if (isAuthenticating) {
-    return <LoadingScreen rol={rolLoading} />;
+    return <PantallaCarga rol={datosCarga.rol} nombre={datosCarga.nombre} />;
   }
 
   return (

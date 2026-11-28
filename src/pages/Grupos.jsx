@@ -8,6 +8,7 @@ import { confirmDelete, showSuccess, showError } from '../utils/alerts';
 
 export default function Grupos() {
   const [grupos, setGrupos] = useState([]);
+  const [carreras, setCarreras] = useState([]); // <-- NUEVO: Estado para las carreras
   const [loading, setLoading] = useState(true);
   const [buscar, setBuscar] = useState('');
   
@@ -23,6 +24,7 @@ export default function Grupos() {
     activo: true 
   });
 
+  // 1. Cargar Grupos
   const fetchGrupos = async (terminoBusqueda = '') => {
     setLoading(true);
     try {
@@ -36,7 +38,18 @@ export default function Grupos() {
     }
   };
 
+  // 2. Cargar Carreras (para el select del formulario)
+  const fetchCarreras = async () => {
+    try {
+      const res = await api.get('/carreras/');
+      setCarreras(res.data);
+    } catch (error) {
+      console.error("Error al cargar carreras", error);
+    }
+  };
+
   useEffect(() => { 
+    fetchCarreras(); // Cargamos las carreras al inicio
     const timeoutId = setTimeout(() => fetchGrupos(buscar), 500);
     return () => clearTimeout(timeoutId);
   }, [buscar]);
@@ -62,7 +75,7 @@ export default function Grupos() {
       
       showSuccess(editingId ? 'Grupo actualizado' : 'Grupo creado correctamente');
     } catch (error) {
-      showError("Error al guardar", error.response?.data?.detail || "Revisa que el ID de la carrera exista.");
+      showError("Error al guardar", error.response?.data?.detail || "Revisa que los datos sean válidos.");
     }
   };
 
@@ -91,10 +104,23 @@ export default function Grupos() {
     setIsModalOpen(true);
   };
 
+  // Función para obtener el nombre de la carrera en la tabla
+  const getNombreCarrera = (id_carrera) => {
+    const carrera = carreras.find(c => c.id_carrera === id_carrera);
+    return carrera ? carrera.nombre : `ID: ${id_carrera}`;
+  };
+
   const columns = [
     { header: 'ID', accessor: 'id_grupo' },
     { header: 'Nombre', accessor: 'nombre' },
-    { header: 'ID Carrera', accessor: 'id_carrera' },
+    { 
+      header: 'Carrera', 
+      render: (row) => (
+        <span className="text-blue-400 font-medium">
+          {getNombreCarrera(row.id_carrera)}
+        </span>
+      )
+    },
     { header: 'Cuatrimestre', accessor: 'cuatrimestre', render: (r) => r.cuatrimestre || '-' },
     { header: 'Turno', accessor: 'turno' },
     { 
@@ -185,11 +211,22 @@ export default function Grupos() {
               </div>
               
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* SELECT DE CARRERAS EN LUGAR DE INPUT */}
                 <div>
                   <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2">
-                    <GraduationCap size={14} className="text-[#3b82f6]" /> ID de la Carrera
+                    <GraduationCap size={14} className="text-[#3b82f6]" /> Carrera
                   </label>
-                  <input type="number" required value={formData.id_carrera} onChange={(e) => setFormData({...formData, id_carrera: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none focus:border-white/30 shadow-inner" placeholder="Ej. 1" />
+                  <select 
+                    required 
+                    value={formData.id_carrera} 
+                    onChange={(e) => setFormData({...formData, id_carrera: e.target.value})} 
+                    className="w-full bg-[#03060a] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none"
+                  >
+                    <option value="">Selecciona una carrera...</option>
+                    {carreras.map(c => (
+                      <option key={c.id_carrera} value={c.id_carrera}>{c.nombre}</option>
+                    ))}
+                  </select>
                 </div>
                 
                 <div className="flex gap-4">

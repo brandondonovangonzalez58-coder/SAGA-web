@@ -14,7 +14,7 @@ export default function Periodos() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingId, setEditingId] = useState(null);
   
-  // Estado inicial del formulario
+  // Estado del formulario
   const [formData, setFormData] = useState({ 
     nombre: '', 
     fecha_inicio: '', 
@@ -42,6 +42,12 @@ export default function Periodos() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    
+    // Validación extra: Fecha de inicio no puede ser mayor a la fecha de fin
+    if (formData.fecha_inicio > formData.fecha_fin) {
+      return showError("Fechas inválidas", "La fecha de inicio no puede ser posterior a la fecha de fin.");
+    }
+
     try {
       const data = { 
         nombre: formData.nombre, 
@@ -60,7 +66,7 @@ export default function Periodos() {
       
       showSuccess(editingId ? 'Periodo actualizado' : 'Periodo creado correctamente');
     } catch (error) {
-      showError("Error al guardar", error.response?.data?.detail || "Revisa que el nombre no esté duplicado o las fechas sean correctas.");
+      showError("Error al guardar", error.response?.data?.detail || "Revisa que el nombre no esté duplicado.");
     }
   };
 
@@ -88,6 +94,12 @@ export default function Periodos() {
     setIsModalOpen(true);
   };
 
+  const resetForm = () => {
+    setFormData({ nombre: '', fecha_inicio: '', fecha_fin: '', activo: false });
+    setEditingId(null);
+  };
+
+  // COLUMNAS DE LA TABLA
   const columns = [
     { header: 'ID', accessor: 'id_periodo' },
     { header: 'Nombre del Periodo', accessor: 'nombre' },
@@ -97,7 +109,11 @@ export default function Periodos() {
       header: 'Estado', 
       accessor: 'activo',
       render: (row) => (
-        <span className={`px-3 py-1 rounded-full text-xs font-medium border ${row.activo ? 'bg-green-500/10 text-green-400 border-green-500/20' : 'bg-gray-500/10 text-gray-400 border-gray-500/20'}`}>
+        <span className={`px-3 py-1 rounded-full text-xs font-medium border ${
+          row.activo 
+            ? 'bg-green-500/10 text-green-400 border-green-500/20' 
+            : 'bg-gray-500/10 text-gray-400 border-gray-500/20'
+        }`}>
           {row.activo ? 'Activo' : 'Finalizado'}
         </span>
       )
@@ -144,7 +160,7 @@ export default function Periodos() {
 
           <motion.button 
             whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }}
-            onClick={() => { setEditingId(null); setFormData({ nombre: '', fecha_inicio: '', fecha_fin: '', activo: false }); setIsModalOpen(true); }} 
+            onClick={() => { resetForm(); setIsModalOpen(true); }} 
             className="flex items-center gap-2 bg-[#3b82f6] hover:bg-[#2563eb] text-white px-6 py-2.5 rounded-xl shadow-[0_0_20px_rgba(59,130,246,0.4)] font-medium"
           >
             <motion.div whileHover={{ rotate: 180, transition: { duration: 0.3 } }}>
@@ -185,7 +201,14 @@ export default function Periodos() {
                   <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2">
                     <CalendarDays size={14} className="text-[#3b82f6]" /> Nombre del Periodo
                   </label>
-                  <input type="text" required value={formData.nombre} onChange={(e) => setFormData({...formData, nombre: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none focus:border-white/30 shadow-inner" placeholder="Ej. 2026-2027" />
+                  <input 
+                    type="text" 
+                    required 
+                    value={formData.nombre} 
+                    onChange={(e) => setFormData({...formData, nombre: e.target.value})} 
+                    className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none focus:border-white/30 shadow-inner" 
+                    placeholder="Ej. 2026-2027" 
+                  />
                 </div>
                 
                 <div className="flex gap-4">
@@ -193,13 +216,25 @@ export default function Periodos() {
                     <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2">
                       <Calendar size={14} className="text-[#3b82f6]" /> Fecha Inicio
                     </label>
-                    <input type="date" required value={formData.fecha_inicio} onChange={(e) => setFormData({...formData, fecha_inicio: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
+                    <input 
+                      type="date" 
+                      required 
+                      value={formData.fecha_inicio} 
+                      onChange={(e) => setFormData({...formData, fecha_inicio: e.target.value})} 
+                      className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" 
+                    />
                   </div>
                   <div className="flex-1">
                     <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2">
                       <Calendar size={14} className="text-[#3b82f6]" /> Fecha Fin
                     </label>
-                    <input type="date" required value={formData.fecha_fin} onChange={(e) => setFormData({...formData, fecha_fin: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" />
+                    <input 
+                      type="date" 
+                      required 
+                      value={formData.fecha_fin} 
+                      onChange={(e) => setFormData({...formData, fecha_fin: e.target.value})} 
+                      className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none" 
+                    />
                   </div>
                 </div>
 

@@ -8,6 +8,7 @@ import { confirmDelete, showSuccess, showError } from '../utils/alerts';
 
 export default function Sesiones() {
   const [sesiones, setSesiones] = useState([]);
+  const [grupoMaterias, setGrupoMaterias] = useState([]); // <-- NUEVO: Para el select
   const [loading, setLoading] = useState(true);
   const [buscar, setBuscar] = useState('');
   
@@ -23,6 +24,7 @@ export default function Sesiones() {
     estado: 'Abierta' 
   });
 
+  // 1. Cargar Sesiones
   const fetchSesiones = async (terminoBusqueda = '') => {
     setLoading(true);
     try {
@@ -36,7 +38,19 @@ export default function Sesiones() {
     }
   };
 
+  // 2. Cargar Grupo-Materias para el select
+  const fetchGrupoMaterias = async () => {
+    try {
+      // Asegúrate de que este endpoint exista y devuelva los nombres de grupo y materia
+      const res = await api.get('/grupo-materias/detalladas'); 
+      setGrupoMaterias(res.data);
+    } catch (error) {
+      console.error("Error al cargar grupo-materias", error);
+    }
+  };
+
   useEffect(() => { 
+    fetchGrupoMaterias(); // Cargamos al inicio
     const timeoutId = setTimeout(() => fetchSesiones(buscar), 500);
     return () => clearTimeout(timeoutId);
   }, [buscar]);
@@ -63,7 +77,7 @@ export default function Sesiones() {
       
       showSuccess(editingId ? 'Sesión actualizada' : 'Sesión creada correctamente');
     } catch (error) {
-      showError("Error al guardar", error.response?.data?.detail || "Revisa que el ID de grupo-materia exista.");
+      showError("Error al guardar", error.response?.data?.detail || "Revisa que los datos sean válidos.");
     }
   };
 
@@ -103,9 +117,25 @@ export default function Sesiones() {
     }
   };
 
+  // Función para obtener el nombre del grupo-materia en la tabla
+  const getNombreGM = (id_gm) => {
+    const gm = grupoMaterias.find(g => g.id_grupo_materia === id_gm);
+    if (gm) {
+      return `${gm.nombre_materia} - ${gm.nombre_grupo}`;
+    }
+    return `ID: ${id_gm}`;
+  };
+
   const columns = [
     { header: 'ID', accessor: 'id_sesion' },
-    { header: 'ID Grupo-Materia', accessor: 'id_grupo_materia' },
+    { 
+      header: 'Grupo / Materia', 
+      render: (row) => (
+        <span className="text-blue-400 font-medium">
+          {getNombreGM(row.id_grupo_materia)}
+        </span>
+      )
+    },
     { header: 'Fecha', accessor: 'fecha' },
     { header: 'Horario', render: (row) => `${row.hora_inicio || '--:--'} a ${row.hora_fin || '--:--'}` },
     { header: 'Tema', accessor: 'tema', render: (r) => r.tema || '-' },
@@ -197,11 +227,24 @@ export default function Sesiones() {
               </div>
               
               <form onSubmit={handleSubmit} className="space-y-4">
+                {/* SELECT DE GRUPO-MATERIAS EN LUGAR DE INPUT */}
                 <div>
                   <label className="flex items-center gap-2 text-[13px] font-medium text-[#d4d4d4] mb-2">
-                    <BookOpen size={14} className="text-[#3b82f6]" /> ID Grupo-Materia
+                    <BookOpen size={14} className="text-[#3b82f6]" /> Clase (Grupo / Materia)
                   </label>
-                  <input type="number" required value={formData.id_grupo_materia} onChange={(e) => setFormData({...formData, id_grupo_materia: e.target.value})} className="w-full bg-white/[0.03] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none focus:border-white/30 shadow-inner" placeholder="Ej. 1" />
+                  <select 
+                    required 
+                    value={formData.id_grupo_materia} 
+                    onChange={(e) => setFormData({...formData, id_grupo_materia: e.target.value})} 
+                    className="w-full bg-[#03060a] border border-white/[0.1] rounded-xl py-3 px-4 text-white focus:outline-none"
+                  >
+                    <option value="">Selecciona una clase...</option>
+                    {grupoMaterias.map(gm => (
+                      <option key={gm.id_grupo_materia} value={gm.id_grupo_materia}>
+                        {gm.nombre_materia} - {gm.nombre_grupo}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 
                 <div>

@@ -1,5 +1,4 @@
-//pagina del administrador 
-
+// src/pages/AdminDashboard.jsx
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import Layout from '../components/Layout';
@@ -20,7 +19,6 @@ export default function AdminDashboard() {
 
   useEffect(() => {
     const fetchData = async () => {
-      // Usamos Promise.allSettled para que si una falla, las demás no se caigan
       const results = await Promise.allSettled([
         api.get('/estudiantes/'),
         api.get('/docentes/'),
@@ -28,7 +26,6 @@ export default function AdminDashboard() {
         api.get('/asistencias/')
       ]);
 
-      // Revisamos cada resultado. Si tuvo éxito, sacamos los datos. Si falló, ponemos 0.
       const alumnos = results[0].status === 'fulfilled' ? results[0].value.data.length : 0;
       const docentes = results[1].status === 'fulfilled' ? results[1].value.data.length : 0;
       const materias = results[2].status === 'fulfilled' ? results[2].value.data.length : 0;

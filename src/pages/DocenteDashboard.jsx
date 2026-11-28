@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store/authStore';
 import Layout from '../components/Layout';
-import { BookOpen, Users, ClipboardCheck, Clock } from 'lucide-react';
+import { Users, ClipboardCheck } from 'lucide-react';
 import { motion } from 'framer-motion';
 import api from '../api/axios';
 import { useNavigate } from 'react-router-dom';
@@ -29,6 +29,7 @@ export default function DocenteDashboard() {
 
   return (
     <Layout>
+      {/* ENCABEZADO */}
       <motion.header 
         initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }}
         className="mb-10 flex flex-col md:flex-row justify-between items-start md:items-center bg-white/[0.02] backdrop-blur-[30px] border border-emerald-500/20 p-8 rounded-[2rem] shadow-[0_8px_32px_0_rgba(16,185,129,0.1)] relative z-20"
@@ -43,6 +44,7 @@ export default function DocenteDashboard() {
         </div>
       </motion.header>
 
+      {/* CONTENIDO PRINCIPAL */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 relative z-20">
         
         {/* Botón de Acción Rápida */}
